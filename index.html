@@ -10,7 +10,7 @@
 <header class="page-header">
   <div class="header-inner">
     <h1>해외 Local 인력 초청 예산 계산기</h1>
-    <p class="subtitle">대만 · 싱가폴 · 말레이시아 · 인도 중 한 국가 선택 (이동 2일 + 한국 체류 3일 기준)</p>
+    <p class="subtitle">대만 · 싱가폴 · 말레이시아 · 인도 인력 총 10명 초청 (이동 2일 + 한국 체류 3일 기준)</p>
   </div>
   <button id="theme-toggle" class="theme-toggle" type="button" aria-label="다크모드 전환">🌙</button>
 </header>
@@ -20,17 +20,13 @@
     <h2 id="input-heading" class="panel-title">입력값</h2>
 
     <fieldset class="field-group">
-      <legend>1. 초청 국가 및 인원</legend>
-      <label>국가
-        <select id="country">
-          <option value="taiwan">대만</option>
-          <option value="singapore">싱가폴</option>
-          <option value="malaysia">말레이시아</option>
-          <option value="india">인도</option>
-        </select>
-      </label>
-      <label>인원수 <input type="number" id="count" min="0" value="5"></label>
-      <label>1인당 왕복 항공료 (원) <input type="number" id="flightRate" min="0" value="650000"></label>
+      <legend>1. 국가별 인원 및 왕복 항공료</legend>
+      <table class="country-input-table">
+        <thead>
+          <tr><th>국가</th><th>인원수</th><th>1인당 왕복 항공료 (원)</th></tr>
+        </thead>
+        <tbody id="country-input-body"></tbody>
+      </table>
       <p class="hint">항공료는 대한항공/국적기 일반석 왕복 참고가 예시입니다. 실제 견적으로 반드시 교체하세요.</p>
     </fieldset>
 
@@ -98,6 +94,16 @@
     <div class="table-scroll">
       <table class="output-table" id="category-table">
         <thead><tr><th>항목</th><th>금액 (원)</th><th>비중</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 class="section-title">국가별 배분 (인원 비례 안분)</h3>
+    <div id="country-chart" class="bar-chart" role="img" aria-label="국가별 예산 배분 차트"></div>
+
+    <div class="table-scroll">
+      <table class="output-table" id="country-output-table">
+        <thead><tr><th>국가</th><th>인원</th><th>항공료</th><th>공통비 배분</th><th>합계</th><th>1인당</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>

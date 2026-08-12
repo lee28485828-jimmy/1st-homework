@@ -1,14 +1,11 @@
-const COUNTRIES = {
-  taiwan: { label: "대만", defaultFlight: 650000 },
-  singapore: { label: "싱가폴", defaultFlight: 950000 },
-  malaysia: { label: "말레이시아", defaultFlight: 850000 },
-  india: { label: "인도", defaultFlight: 1250000 },
-};
+const COUNTRIES = [
+  { key: "taiwan", label: "대만", defaultCount: 3, defaultFlight: 650000 },
+  { key: "singapore", label: "싱가폴", defaultCount: 2, defaultFlight: 950000 },
+  { key: "malaysia", label: "말레이시아", defaultCount: 3, defaultFlight: 850000 },
+  { key: "india", label: "인도", defaultCount: 2, defaultFlight: 1250000 },
+];
 
 const OTHER_DEFAULTS = {
-  country: "taiwan",
-  count: 5,
-  flightRate: COUNTRIES.taiwan.defaultFlight,
   travelDays: 2,
   programDays: 3,
   hotelNights: 4,
@@ -29,7 +26,20 @@ const OTHER_DEFAULTS = {
 const STORAGE_KEY = "overseasBudgetCalcInputs";
 const won = (n) => Math.round(n).toLocaleString("ko-KR") + "원";
 
+function buildCountryInputRows() {
+  const body = document.getElementById("country-input-body");
+  body.innerHTML = COUNTRIES.map(
+    (c) => `
+    <tr>
+      <td>${c.label}</td>
+      <td><input type="number" min="0" id="count-${c.key}" value="${c.defaultCount}"></td>
+      <td><input type="number" min="0" id="flight-${c.key}" value="${c.defaultFlight}"></td>
+    </tr>`
+  ).join("");
+}
+
 function applyDefaults() {
+  buildCountryInputRows();
   for (const [id, val] of Object.entries(OTHER_DEFAULTS)) {
     const el = document.getElementById(id);
     if (el) el.value = val;
@@ -37,11 +47,14 @@ function applyDefaults() {
 }
 
 function readInputs() {
+  const countries = COUNTRIES.map((c) => ({
+    ...c,
+    count: Number(document.getElementById(`count-${c.key}`).value) || 0,
+    flightRate: Number(document.getElementById(`flight-${c.key}`).value) || 0,
+  }));
   const num = (id) => Number(document.getElementById(id).value) || 0;
   return {
-    country: document.getElementById("country").value,
-    count: num("count"),
-    flightRate: num("flightRate"),
+    countries,
     travelDays: num("travelDays"),
     programDays: num("programDays"),
     hotelNights: num("hotelNights"),
@@ -61,10 +74,10 @@ function readInputs() {
 }
 
 function calculate(inputs) {
-  const totalPeople = inputs.count;
+  const totalPeople = inputs.countries.reduce((s, c) => s + c.count, 0);
   const totalDays = inputs.travelDays + inputs.programDays;
 
-  const flightTotal = totalPeople * inputs.flightRate;
+  const flightTotal = inputs.countries.reduce((s, c) => s + c.count * c.flightRate, 0);
   const rooms = totalPeople > 0 ? Math.ceil(totalPeople / inputs.occupancy) : 0;
   const hotelTotal = rooms * inputs.hotelRate * inputs.hotelNights;
   const mealsTotal = totalPeople * inputs.mealRate * totalDays;
@@ -94,7 +107,26 @@ function calculate(inputs) {
   const grandTotal = subtotal + contingency;
   categories.push({ key: "contingency", label: "예비비", value: contingency });
 
-  return { totalPeople, totalDays, categories, subtotal, contingency, grandTotal };
+  const commonTotal =
+    hotelTotal + mealsTotal + transportTotal + venueTotal +
+    touristTotal + culturalTotal + giftsTotal + commsTotal + insuranceTotal + contingency;
+
+  const countryBreakdown = inputs.countries.map((c) => {
+    const shareRatio = totalPeople > 0 ? c.count / totalPeople : 0;
+    const flight = c.count * c.flightRate;
+    const allocatedCommon = commonTotal * shareRatio;
+    const total = flight + allocatedCommon;
+    return {
+      label: c.label,
+      count: c.count,
+      flight,
+      allocatedCommon,
+      total,
+      perPerson: c.count > 0 ? total / c.count : 0,
+    };
+  });
+
+  return { totalPeople, totalDays, categories, subtotal, contingency, grandTotal, countryBreakdown };
 }
 
 function renderBarChart(container, items) {
@@ -137,12 +169,27 @@ function renderCategoryTable(result) {
     .join("");
 }
 
+function renderCountryTable(result) {
+  const tbody = document.querySelector("#country-output-table tbody");
+  tbody.innerHTML = result.countryBreakdown
+    .map(
+      (c) =>
+        `<tr><td>${c.label}</td><td>${c.count}명</td><td>${won(c.flight)}</td><td>${won(c.allocatedCommon)}</td><td>${won(c.total)}</td><td>${won(c.perPerson)}</td></tr>`
+    )
+    .join("");
+}
+
 function runCalculation() {
   const inputs = readInputs();
   const result = calculate(inputs);
   renderSummary(result);
   renderBarChart(document.getElementById("category-chart"), result.categories.map((c) => ({ label: c.label, value: c.value })));
   renderCategoryTable(result);
+  renderBarChart(
+    document.getElementById("country-chart"),
+    result.countryBreakdown.map((c) => ({ label: c.label, value: c.total }))
+  );
+  renderCountryTable(result);
   saveInputsToStorage();
   return result;
 }
@@ -157,6 +204,13 @@ function loadInputsFromStorage() {
   if (!raw) return false;
   try {
     const inputs = JSON.parse(raw);
+    buildCountryInputRows();
+    inputs.countries.forEach((c) => {
+      const countEl = document.getElementById(`count-${c.key}`);
+      const flightEl = document.getElementById(`flight-${c.key}`);
+      if (countEl) countEl.value = c.count;
+      if (flightEl) flightEl.value = c.flightRate;
+    });
     for (const key of Object.keys(OTHER_DEFAULTS)) {
       const el = document.getElementById(key);
       if (el && inputs[key] !== undefined) el.value = inputs[key];
@@ -168,9 +222,14 @@ function loadInputsFromStorage() {
 }
 
 function exportCsv(result) {
-  const lines = [["항목", "금액(원)"]];
-  result.categories.forEach((c) => lines.push([c.label, Math.round(c.value)]));
-  lines.push(["총 예산", Math.round(result.grandTotal)]);
+  const lines = [["구분", "항목", "금액(원)"]];
+  result.categories.forEach((c) => lines.push(["항목별", c.label, Math.round(c.value)]));
+  lines.push(["합계", "총 예산", Math.round(result.grandTotal)]);
+  lines.push([]);
+  lines.push(["국가", "인원", "항공료", "공통비 배분", "합계", "1인당"]);
+  result.countryBreakdown.forEach((c) =>
+    lines.push([c.label, c.count, Math.round(c.flight), Math.round(c.allocatedCommon), Math.round(c.total), Math.round(c.perPerson)])
+  );
   const csv = lines.map((row) => row.join(",")).join("\n");
   const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -201,9 +260,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   let currentResult = runCalculation();
 
-  document.getElementById("country").addEventListener("change", (e) => {
-    document.getElementById("flightRate").value = COUNTRIES[e.target.value].defaultFlight;
-  });
   document.getElementById("calc-btn").addEventListener("click", () => {
     currentResult = runCalculation();
   });
