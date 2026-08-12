@@ -126,16 +126,6 @@ body {
   font-size: 0.9rem;
 }
 
-.country-input-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.country-input-table th, .country-input-table td { padding: 6px 4px; text-align: left; }
-.country-input-table input {
-  width: 100%;
-  padding: 5px 6px;
-  border: 1px solid var(--baseline);
-  border-radius: 6px;
-  background: var(--card-bg);
-  color: var(--text-primary);
-}
 .hint { color: var(--text-muted); font-size: 0.78rem; margin: 8px 0 0; }
 
 .action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
