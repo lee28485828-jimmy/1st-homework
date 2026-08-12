@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>해외 Local 인력 초청 예산 계산기</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="page-header">
+  <div class="header-inner">
+    <h1>해외 Local 인력 초청 예산 계산기</h1>
+    <p class="subtitle">대만 · 싱가폴 · 말레이시아 · 인도 인력 초청 (이동 2일 + 한국 체류 3일 기준)</p>
+  </div>
+  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="다크모드 전환">🌙</button>
+</header>
+
+<main class="layout">
+  <section class="panel input-panel" aria-labelledby="input-heading">
+    <h2 id="input-heading" class="panel-title">입력값</h2>
+
+    <fieldset class="field-group">
+      <legend>1. 국가별 인원 및 왕복 항공료</legend>
+      <table class="country-input-table">
+        <thead>
+          <tr><th>국가</th><th>인원수</th><th>1인당 왕복 항공료 (원)</th></tr>
+        </thead>
+        <tbody id="country-input-body"></tbody>
+      </table>
+      <p class="hint">항공료는 예시 단가입니다. 실제 견적으로 반드시 교체하세요.</p>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>2. 체류 일정</legend>
+      <label>이동일수(왕복) <input type="number" id="travelDays" min="0" value="2"></label>
+      <label>프로그램 운영일수 <input type="number" id="programDays" min="0" value="3"></label>
+      <label>숙박 박수 <input type="number" id="hotelNights" min="0" value="4"></label>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>3. 숙박 및 식비</legend>
+      <label>객실 배정
+        <select id="occupancy">
+          <option value="1">1인 1실</option>
+          <option value="2" selected>2인 1실</option>
+        </select>
+      </label>
+      <label>객실당 숙박비 / 박 (원) <input type="number" id="hotelRate" min="0" value="150000"></label>
+      <label>1인당 1일 식비 (원) <input type="number" id="mealRate" min="0" value="50000"></label>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>4. 국내 이동</legend>
+      <label>공항 픽업/샌딩 (총액, 원) <input type="number" id="airportTransfer" min="0" value="300000"></label>
+      <label>일일 시내 이동비 (총액, 원/일) <input type="number" id="dailyLocalTransport" min="0" value="200000"></label>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>5. 프로그램 운영</legend>
+      <label>통역사 인원 <input type="number" id="interpreterCount" min="0" value="2"></label>
+      <label>통역사 일당 (원) <input type="number" id="interpreterDailyRate" min="0" value="300000"></label>
+      <label>대관/장비 일일 비용 (원) <input type="number" id="venueDailyRate" min="0" value="500000"></label>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>6. 부대비용 (1인당)</legend>
+      <label>환영행사/문화체험 (원) <input type="number" id="culturalEventRate" min="0" value="80000"></label>
+      <label>기념품/자료 (원) <input type="number" id="giftRate" min="0" value="30000"></label>
+      <label>통신(유심/로밍) (원) <input type="number" id="commsRate" min="0" value="20000"></label>
+      <label>여행자보험 (원/일) <input type="number" id="insuranceDailyRate" min="0" value="5000"></label>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>7. 예비비</legend>
+      <label>예비비 비율 (%) <input type="number" id="contingencyPercent" min="0" value="12"></label>
+    </fieldset>
+
+    <div class="action-row">
+      <button id="calc-btn" class="btn btn-primary" type="button">계산하기</button>
+      <button id="reset-btn" class="btn" type="button">초기화</button>
+      <button id="csv-btn" class="btn" type="button">CSV 내보내기</button>
+      <button id="print-btn" class="btn" type="button">인쇄 / PDF</button>
+    </div>
+  </section>
+
+  <section class="panel output-panel" aria-labelledby="output-heading">
+    <h2 id="output-heading" class="panel-title">계산 결과</h2>
+
+    <div class="summary-cards" id="summary-cards"></div>
+
+    <h3 class="section-title">항목별 비중</h3>
+    <div id="category-chart" class="bar-chart" role="img" aria-label="항목별 예산 비중 차트"></div>
+
+    <h3 class="section-title">항목별 상세 내역</h3>
+    <div class="table-scroll">
+      <table class="output-table" id="category-table">
+        <thead><tr><th>항목</th><th>금액 (원)</th><th>비중</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 class="section-title">국가별 배분 (인원 비례 안분)</h3>
+    <div id="country-chart" class="bar-chart" role="img" aria-label="국가별 예산 배분 차트"></div>
+
+    <div class="table-scroll">
+      <table class="output-table" id="country-output-table">
+        <thead><tr><th>국가</th><th>인원</th><th>항공료</th><th>공통비 배분</th><th>합계</th><th>1인당</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="page-footer">
+  <p>모든 단가는 참고용 예시 값입니다. 실제 항공/숙박/통역 견적을 받아 반드시 대체해서 사용하세요.</p>
+</footer>
+
+<script src="assets/script.js"></script>
+</body>
+</html>
