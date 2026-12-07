@@ -42,6 +42,7 @@ INCLUDE = [
     "qaflow/report_html.py",
     "qaflow/cli.py",
     "tools/make_sample.py",
+    "tools/make_bundle.py",
     "tests/conftest.py",
     "tests/test_parse.py",
     "tests/test_registry.py",
