@@ -1,0 +1,5 @@
+# 문서 요약 · 품질 리스크 자동화
+# 외부 서비스 호출 없음. 사내망 오프라인에서도 동작합니다.
+openpyxl>=3.1      # Risk Registry 엑셀 생성 / 수기 입력 되읽기
+python-docx>=1.1   # 프로젝트별 1장 요약 (Word)
+PyYAML>=6.0        # config.yaml

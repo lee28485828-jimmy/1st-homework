@@ -1,0 +1,79 @@
+# 업무 자동화 파이프라인 설정
+# 경로는 qa-automation/ 기준 상대경로 (절대경로도 가능)
+
+paths:
+  inbox: inbox         # 다운로드한 원본 파일을 프로젝트 폴더로 넣는 곳
+  work: work           # 프롬프트 / Copilot 응답 붙여넣기 작업공간
+  data: data           # 누적 마스터 데이터 (레지스트리, 이력)
+  out: out             # 최종 산출물 (Excel / Word / HTML)
+
+# 입력으로 인정할 확장자
+file_types:
+  - .pdf
+  - .docx
+  - .doc
+  - .xlsx
+  - .xls
+  - .pptx
+  - .ppt
+  - .hwp
+  - .hwpx
+  - .txt
+  - .md
+  - .csv
+
+# 리스크 등급 산정: score = 영향(1~5) x 발생확률(1~5)
+severity:
+  high_min: 15         # 15 이상 → 상
+  medium_min: 8        # 8 이상 → 중, 그 미만 → 하
+
+# 동일 리스크 판정 (누적 관리의 핵심)
+# Copilot이 같은 리스크를 매번 조금 다른 문장으로 말하므로 유사도로 동일 여부를 본다.
+# 올리면 중복 항목이 늘고, 내리면 서로 다른 리스크가 하나로 합쳐진다.
+# 실제 데이터로 몇 번 돌려보고 조정한다.
+# 따로 등록된 중복 두 건은 `python qa.py link <남길ID> <합칠ID>` 로 합칠 수 있다.
+matching:
+  threshold: 0.60
+  reopen_on_rematch: true   # 해소/기각된 리스크가 다시 검출되면 '확인중'으로 되살림
+
+# 레지스트리에서 코드가 절대 덮어쓰지 않는 '사람 컬럼'
+human_fields:
+  - owner
+  - status
+  - due_date
+  - action_log
+  - severity_override
+  - note
+
+categories:
+  - 설계
+  - 공정
+  - 부품/자재
+  - 검증/시험
+  - 문서화
+  - 일정
+  - 공급망
+  - 규제/인증
+  - 안전
+  - 기타
+
+status_values:
+  - 신규
+  - 확인중
+  - 조치중
+  - 해소
+  - 보류
+  - 기각
+
+# 드롭다운에 넣을 담당자 목록 (비워두면 자유 입력)
+owners: []
+
+word:
+  font: 바탕체          # 사내 서식
+  font_size: 9.5
+  max_risks: 6         # 1장 요약에 넣을 Top Risk 건수
+
+# 폴더명과 다른 공식 프로젝트명을 쓰고 싶을 때
+# project_name_map:
+#   PRJ-A: "차세대 제어기 개발"
+project_name_map: {}

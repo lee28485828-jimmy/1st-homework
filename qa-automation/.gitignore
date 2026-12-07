@@ -1,0 +1,13 @@
+# 작업 데이터는 저장소에 넣지 않습니다 (사내 문서가 섞일 수 있음)
+inbox/
+work/
+data/
+out/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 엑셀 임시 파일
+~$*
+*.tmp
