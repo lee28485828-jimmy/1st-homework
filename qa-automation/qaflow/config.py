@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
+try:                                  # 사내 PC에 PyYAML 이 없을 수 있다
+    import yaml
+except ImportError:                   # pragma: no cover - 설치 환경에 따라 갈림
+    from . import minyaml as yaml     # config.yaml 문법의 부분집합만 읽는 대체 파서
 
 DEFAULTS: dict[str, Any] = {
     "paths": {"inbox": "inbox", "work": "work", "data": "data", "out": "out"},

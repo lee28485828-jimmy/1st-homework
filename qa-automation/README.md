@@ -53,6 +53,32 @@ pip install -r requirements.txt    # openpyxl, python-docx, PyYAML
 
 Python 3.10 이상이면 됩니다. 인터넷 연결이나 외부 서비스는 쓰지 않습니다.
 
+### 라이브러리를 설치할 수 없는 환경
+
+사내 PC에서 `pip` 가 막혀 있어도 **표준 라이브러리만으로 동작합니다.**
+없는 라이브러리에 해당하는 산출물만 건너뛰고 나머지는 그대로 만들어집니다.
+
+| 라이브러리 | 없으면 | 대체 |
+|---|---|---|
+| PyYAML | 영향 없음 | 내장 `qaflow/minyaml.py` 가 config.yaml 을 읽음 |
+| openpyxl | Excel 레지스트리 생성·역동기화 불가 | `data/registry.json` 과 HTML 대시보드로 운영 |
+| python-docx | Word 1장 요약 불가 | HTML 대시보드로 대체 |
+
+HTML 대시보드는 **항상** 만들어집니다.
+
+### 사내 PC로 코드 옮기기
+
+저장소 접근이 막혀 있으면 전체 소스를 텍스트 파일 하나로 묶어 옮길 수 있습니다.
+
+```bash
+python tools/make_bundle.py qa_setup.txt   # 묶기
+python qa_setup.txt --list                 # 내용 확인 (풀지 않음)
+python qa_setup.txt                        # 현재 폴더에 qa-automation/ 생성
+```
+
+내용이 평문이라 보안 검토 시 그대로 읽을 수 있고, 파일마다 해시를 비교해
+옮기는 과정에서 깨지지 않았는지 확인합니다.
+
 ---
 
 ## 사용법

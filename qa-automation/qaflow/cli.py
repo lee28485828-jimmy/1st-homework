@@ -100,9 +100,12 @@ def cmd_merge(cfg: Config, args) -> int:
 
 
 def cmd_sync(cfg: Config, args) -> int:
-    from .report_excel import sync_from_xlsx
-
     _step("엑셀 수정내용 가져오기")
+    try:
+        from .report_excel import sync_from_xlsx
+    except ImportError as error:
+        print(_missing(error))
+        return 1
     print(sync_from_xlsx(cfg).summary())
     return 0
 
@@ -115,28 +118,49 @@ def cmd_link(cfg: Config, args) -> int:
     return 0
 
 
+MISSING_LIB = {
+    "openpyxl": "Excel 레지스트리를 만들려면 openpyxl 이 필요합니다  →  pip install openpyxl",
+    "docx": "Word 1장 요약을 만들려면 python-docx 가 필요합니다  →  pip install python-docx",
+}
+
+
+def _missing(error: ImportError) -> str:
+    name = (error.name or "").split(".")[0]
+    return MISSING_LIB.get(name, f"필요한 라이브러리가 없습니다: {name}")
+
+
 def cmd_report(cfg: Config, args) -> int:
     _step("5단계 · 산출물 생성")
     made: list[Path] = []
+    skipped: list[str] = []
 
     if not args.only or args.only == "excel":
-        from .report_excel import build_registry_xlsx
-        result = build_registry_xlsx(cfg)
-        print(f"  Excel  {result['path']}  ({result['rows']}건)")
-        made.append(result["path"])
+        try:
+            from .report_excel import build_registry_xlsx
+            result = build_registry_xlsx(cfg)
+            print(f"  Excel  {result['path']}  ({result['rows']}건)")
+            made.append(result["path"])
+        except ImportError as error:
+            skipped.append(_missing(error))
 
     if not args.only or args.only == "word":
-        from .report_word import build_all
-        for path in build_all(cfg):
-            print(f"  Word   {path}")
-            made.append(path)
+        try:
+            from .report_word import build_all
+            for path in build_all(cfg):
+                print(f"  Word   {path}")
+                made.append(path)
+        except ImportError as error:
+            skipped.append(_missing(error))
 
+    # HTML 대시보드는 표준 라이브러리만 쓰므로 항상 만들 수 있다
     if not args.only or args.only == "html":
         from .report_html import build_dashboard
         path = build_dashboard(cfg)
         print(f"  HTML   {path}")
         made.append(path)
 
+    for message in skipped:
+        print(f"  건너뜀 · {message}")
     if not made:
         print("생성된 산출물이 없습니다.")
     return 0
@@ -144,11 +168,13 @@ def cmd_report(cfg: Config, args) -> int:
 
 def cmd_run(cfg: Config, args) -> int:
     """응답 입력이 끝난 뒤 한 번에: sync → ingest → merge → report."""
-    from .report_excel import sync_from_xlsx
-
     if cfg.registry_xlsx.exists() and not args.no_sync:
         _step("0단계 · 엑셀 수동 입력 반영")
-        print(sync_from_xlsx(cfg).summary())
+        try:
+            from .report_excel import sync_from_xlsx
+            print(sync_from_xlsx(cfg).summary())
+        except ImportError as error:
+            print(f"건너뜀 · {_missing(error)}")
 
     code = cmd_ingest(cfg, argparse.Namespace(only=None, reparse=args.reparse))
     cmd_merge(cfg, args)
@@ -254,7 +280,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _safe_console() -> None:
+    """한글 Windows 콘솔(cp949)에서 특수문자 때문에 죽지 않게 한다."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):   # pragma: no cover - 환경에 따라 다름
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_console()
     args = build_parser().parse_args(argv)
     cfg = Config.load(args.config)
     try:
